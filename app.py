@@ -8,18 +8,14 @@ load_dotenv()
 
 st.set_page_config(page_title="AI Quiz Generator", page_icon="🧠", layout="centered")
 
-FREE_MODELS = [
-    "openai/gpt-oss-20b",
-    "openai/gpt-oss-120b",
-    "qwen/qwen3.8-27b",
-]
+MODEL_NAME = "openai/gpt-oss-120b"
 
 
 def get_groq_client(api_key: str) -> Groq:
     return Groq(api_key=api_key.strip())
 
 
-def generate_quiz(client: Groq, model: str, topic: str, difficulty: str, num_questions: int) -> list[dict]:
+def generate_quiz(client: Groq, topic: str, difficulty: str, num_questions: int) -> list[dict]:
     system_prompt = (
         "You are a quiz generator. Return ONLY valid JSON matching this exact schema:\n"
         '{"questions": [{"question": "string", "options": ["A", "B", "C", "D"], "answer": "exact matching option string", "explanation": "brief explanation"}]}\n'
@@ -31,7 +27,7 @@ def generate_quiz(client: Groq, model: str, topic: str, difficulty: str, num_que
     )
 
     response = client.chat.completions.create(
-        model=model,
+        model=MODEL_NAME,
         temperature=0.4,
         response_format={"type": "json_object"},
         messages=[
@@ -50,7 +46,7 @@ def generate_quiz(client: Groq, model: str, topic: str, difficulty: str, num_que
 
 def main() -> None:
     st.title("🧠 AI Quiz Generator")
-    st.caption("Powered by Groq free-tier models")
+    st.caption(f"Model: `{MODEL_NAME}` via Groq")
 
     env_key = os.getenv("GROQ_API_KEY", "")
     with st.sidebar:
@@ -61,7 +57,7 @@ def main() -> None:
             type="password",
             help="Get a free API key from console.groq.com",
         )
-        model = st.selectbox("Model (Free Tier)", FREE_MODELS, index=0)
+        st.text_input("Model", value=MODEL_NAME, disabled=True)
         difficulty = st.selectbox("Difficulty", ["Easy", "Medium", "Hard"], index=1)
         num_questions = st.slider("Number of Questions", min_value=3, max_value=10, value=5)
 
@@ -78,7 +74,7 @@ def main() -> None:
         with st.spinner("Generating quiz..."):
             try:
                 client = get_groq_client(api_key)
-                questions = generate_quiz(client, model, topic.strip(), difficulty, num_questions)
+                questions = generate_quiz(client, topic.strip(), difficulty, num_questions)
                 st.session_state["quiz_questions"] = questions
                 st.session_state["quiz_submitted"] = False
             except Exception as exc:
